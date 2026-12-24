@@ -3,6 +3,7 @@ import useSWRInfinite from 'swr/infinite';
 import { fetchJson } from '@/hooks/use-wishes';
 import type { Wish } from '@/lib/types';
 import { commitHash } from '@/lib/wishes';
+import { useStore } from '@/store';
 
 const PAGE = 30;
 type Page = { wishes: Wish[] };
@@ -16,9 +17,13 @@ const pageKey = (index: number, previous: Page | null) => {
 export function WishLog({ onClose, onSelect }: { onClose: () => void; onSelect: (wish: Wish) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { data, error, size, setSize, isValidating, mutate } = useSWRInfinite(pageKey, fetchJson<Page>, {
-    revalidateFirstPage: false,
+    refreshInterval: 10_000, // 열어 둔 동안에도 새 소원을 받는다. 첫 쪽만 다시 불러온다.
   });
-  const wishes = data?.flatMap((p) => p.wishes) ?? [];
+  const mine = useStore((s) => s.mine);
+  const listed = data?.flatMap((p) => p.wishes) ?? [];
+  // 방금 쓴 소원은 목록에 들어오기 전에도 맨 위에 보여준다
+  const latestId = listed[0]?.id ?? 0;
+  const wishes = data ? [...mine.filter((w) => w.id > latestId), ...listed] : [];
   const more = data?.at(-1)?.wishes.length === PAGE;
 
   useEffect(() => {
