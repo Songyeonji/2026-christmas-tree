@@ -85,3 +85,42 @@ export function playChime() {
   bell?.triggerAttackRelease('G5', 0.4, now);
   bell?.triggerAttackRelease('C6', 0.9, now + 0.13);
 }
+
+export type Sfx = 'pop' | 'whoosh' | 'splat' | 'ghost' | 'boo' | 'wind' | 'party' | 'burst' | 'boing';
+
+/** 선물 상자의 효과음. 캐롤과 함께 음소거된다. */
+export function playSfx(kind: Sfx) {
+  if (!bell) return; // 아직 소리를 켜지 않았다
+  const now = Tone.now();
+  const out = new Tone.Volume(-14).toDestination();
+  const parts: { dispose: () => void }[] = [out];
+  const keep = <T extends { dispose: () => void }>(node: T) => {
+    parts.push(node);
+    return node;
+  };
+
+  const noise = (from: number, to: number, seconds: number, type: BiquadFilterType, q = 1) => {
+    const filter = keep(new Tone.Filter({ frequency: from, type, Q: q })).connect(out);
+    const synth = keep(new Tone.NoiseSynth({ envelope: { attack: seconds * 0.3, decay: seconds * 0.7, sustain: 0 } })).connect(filter);
+    filter.frequency.exponentialRampTo(to, seconds, now);
+    synth.triggerAttackRelease(seconds, now);
+  };
+  const slide = (from: number, to: number, seconds: number, type: 'sine' | 'triangle' | 'sawtooth') => {
+    const synth = keep(new Tone.Synth({ oscillator: { type }, envelope: { attack: 0.03, decay: 0.1, sustain: 0.7, release: 0.3 } })).connect(out);
+    synth.triggerAttackRelease(from, seconds, now);
+    synth.frequency.exponentialRampTo(to, seconds, now);
+  };
+  const notes = (list: string[], step: number) => list.forEach((n, i) => bell?.triggerAttackRelease(n, 0.4, now + i * step));
+
+  if (kind === 'pop') slide(220, 720, 0.09, 'triangle');
+  if (kind === 'whoosh') noise(400, 2600, 0.5, 'bandpass', 2);
+  if (kind === 'splat') noise(1400, 180, 0.28, 'lowpass');
+  if (kind === 'ghost') slide(330, 620, 1.6, 'sine');
+  if (kind === 'boo') slide(420, 120, 0.8, 'sawtooth');
+  if (kind === 'wind') noise(300, 1100, 5, 'bandpass', 3);
+  if (kind === 'party') notes(['C5', 'E5', 'G5', 'C6', 'G5', 'C6', 'E6'], 0.11);
+  if (kind === 'burst') { noise(3200, 300, 0.7, 'lowpass'); notes(['G5', 'B5', 'D6'], 0.06); }
+  if (kind === 'boing') slide(140, 460, 0.32, 'triangle');
+
+  setTimeout(() => parts.forEach((p) => p.dispose()), 7000);
+}

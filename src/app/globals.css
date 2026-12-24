@@ -56,6 +56,26 @@ button:not(:disabled) { cursor: pointer; }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 .rise { animation: rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
+/* 화면에 부딪힌 눈: 퍽 붙었다가 흘러내린다 */
+@keyframes splat {
+  0% { opacity: 0; transform: scale(0.2); }
+  7% { opacity: 1; transform: scale(1.06); }
+  12%, 45% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translateY(38vh) scale(0.96, 1.25); }
+}
+.splat { opacity: 0; animation: splat 2.6s cubic-bezier(0.3, 0, 0.6, 1) forwards; }
+
+@keyframes frost { 20%, 60% { opacity: 1; } 100% { opacity: 0; } }
+.frost {
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 34%, rgb(214 228 255 / 0.32) 66%, rgb(238 244 255 / 0.85) 100%);
+  animation: frost 6s ease-in-out forwards;
+}
+
+/* 안내는 읽을 만큼 보여준 뒤 트리를 가리지 않게 사라진다 */
+@keyframes hint { to { opacity: 0; } }
+.hint { animation: hint 1s ease-in 11s forwards; }
+
 @media (prefers-reduced-motion: reduce) {
   .caret, .rise { animation: none; }
 }

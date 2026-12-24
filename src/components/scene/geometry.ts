@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { CODE, HEADLINES, NEEDLES, type Token, type TokenKind } from '@/lib/code-tokens';
 import { GOLDEN, TREE, treeEnvelope, treeRadius } from '@/lib/tree';
+import { CHARS, NEEDLES, type Token, type TokenKind, WORDS } from '@/lib/tree-text';
 
 /** 새로고침해도 같은 트리가 나오도록 시드를 고정한 난수. */
 export function random(seed: number) {
@@ -23,12 +23,12 @@ const ADVANCE = 0.6; // JetBrains Mono의 글자 폭 / 글자 크기
 
 type Cell = { x: number; y: number; w: number };
 
-/** 서로 다른 단어를 한 장의 텍스처에 줄 맞춰 채운다. */
+/** 글자와 단어를 한 장의 텍스처에 줄 맞춰 채운다. */
 const CELLS = (() => {
   const cells = new Map<string, Cell>();
   let x = 0;
   let y = 0;
-  for (const { text } of [...CODE, ...HEADLINES, ...NEEDLES]) {
+  for (const text of [...CHARS, ...NEEDLES, ...WORDS.map((w) => w.text)]) {
     if (cells.has(text)) continue;
     const w = Math.ceil(text.length * ATLAS.font * ADVANCE) + ATLAS.pad * 2;
     if (x + w > ATLAS.width) {
@@ -41,7 +41,21 @@ const CELLS = (() => {
   return cells;
 })();
 
-export function createCodeAtlas() {
+/** 불꽃놀이처럼 트리 밖에서 글자를 쓸 때의 아틀라스 칸. */
+export function atlasCell(text: string) {
+  const { x, y, w } = CELLS.get(text) as Cell;
+  return {
+    uv: [x / ATLAS.width, y / ATLAS.height, w / ATLAS.width, ATLAS.row / ATLAS.height] as const,
+    aspect: w / ATLAS.row,
+  };
+}
+
+let atlas: THREE.CanvasTexture | undefined;
+export function getAtlas() {
+  return (atlas ??= createCodeAtlas());
+}
+
+function createCodeAtlas() {
   const canvas = document.createElement('canvas');
   canvas.width = ATLAS.width;
   canvas.height = ATLAS.height;
@@ -66,17 +80,16 @@ export function createCodeAtlas() {
   return texture;
 }
 
-// ---------------------------------------------------------------- 코드 트리
+// ---------------------------------------------------------------- 글자 트리
 
-/** 에디터의 구문 강조처럼 종류마다 색이 다르다. 전체 인상은 초록으로 유지한다. */
-const SYNTAX: Record<TokenKind, string> = {
+/** 낱글자는 초록 계열로 두고, 단어에만 색을 준다. */
+const COLORS: Record<TokenKind, string> = {
+  char: '#3FA67E',
+  spark: '#9BEBC6',
   keyword: '#8FF0C4',
-  name: '#46B589',
+  name: '#C4F5DD',
   call: '#8CD6E6',
   string: '#F0C27A',
-  number: '#F2A48C',
-  comment: '#5F8F8A',
-  punct: '#3BA078',
 };
 
 type Instance = {
@@ -99,83 +112,126 @@ const surfaceLean = (t: number) => {
 /** 층의 아래쪽 끝이 1, 바로 위 가지에 덮인 안쪽이 0. */
 const tierEdge = (t: number) => 1 - ((t * TREE.tiers) % 1);
 
-function layoutCode(compact: boolean): Instance[] {
+function layoutText(compact: boolean): Instance[] {
   const rand = random(1224);
   const items: Instance[] = [];
+  let nextWord = 0;
 
-  // 1. 소스 코드를 줄마다 다른 글자 크기로 나무에 감는다
-  const lineHeights = compact ? [0.2, 0.28, 0.17, 0.34, 0.22] : [0.13, 0.19, 0.115, 0.26, 0.15, 0.1, 0.21, 0.12];
-  let cursor = 0;
-  let y = 0.04;
+  // 1. 조금 크게 떠 있는 단어 몇 개. 아래 문자열이 이 자리를 비켜 간다.
+  const accents = compact ? 7 : 10;
+  for (let i = 0; i < accents; i++) {
+    const t = (1 - Math.sqrt(1 - (i + 0.6) / accents)) * 0.8 + 0.03;
+    items.push({
+      token: WORDS[(i * 7 + 3) % WORDS.length],
+      t,
+      angle: i * GOLDEN + 0.6,
+      radius: treeEnvelope(t) * 0.985,
+      height: (0.23 + rand() * 0.09) * (1 - 0.4 * t),
+      lean: 0.25,
+      billboard: 0,
+      tilt: (rand() - 0.5) * 0.12,
+      brightness: 1.3,
+    });
+  }
+  const reserved = [...items];
+  const covered = (t: number, angle: number, half: number) =>
+    reserved.some((word) => {
+      const reach = (word.token.text.length * word.height * ADVANCE) / 2 / word.radius + half;
+      const turn = Math.abs(Math.atan2(Math.sin(angle - word.angle), Math.cos(angle - word.angle)));
+      return turn < reach && Math.abs(t - word.t) * TREE.height < word.height * 0.85;
+    });
+
+  // 2. 낱글자를 띄엄띄엄 이은 문자열로 나무를 감는다. 단어는 가끔만 끼운다.
+  const lineHeights = compact ? [0.19, 0.25, 0.16, 0.22] : [0.15, 0.2, 0.13, 0.235, 0.165, 0.12, 0.185];
+  let y = 0.05;
   for (let line = 0; y < TREE.height * 0.965; line++) {
     const t = y / TREE.height;
-    const height = lineHeights[line % lineHeights.length] * (1 - 0.42 * t);
-    const radius = treeRadius(t);
+    const height = lineHeights[line % lineHeights.length] * (1 - 0.4 * t);
+    const radius = Math.max(treeRadius(t), 0.12);
+    const edge = tierEdge(t);
     let angle = rand() * Math.PI * 2;
     const end = angle - Math.PI * 2;
+    let untilWord = 8 + rand() * 30;
+
     while (angle > end) {
-      const token = CODE[cursor++ % CODE.length];
-      const size = height * (0.86 + rand() * 0.3);
-      const half = (token.text.length * size * ADVANCE) / 2 / Math.max(radius, 0.12);
+      const isWord = untilWord-- < 0 && t < 0.86;
+      const token: Token = isWord
+        ? WORDS[nextWord++ % WORDS.length]
+        : { text: CHARS[Math.floor(rand() * CHARS.length)], kind: rand() < 0.1 ? 'spark' : 'char' };
+      if (isWord) untilWord = 26 + rand() * 34;
+
+      const size = height * (isWord ? 1.12 : 0.62 + rand() * 0.62);
+      const half = (token.text.length * size * ADVANCE) / 2 / radius;
+      // 글자 사이가 붙어 한 덩어리로 보이지 않게 간격을 넉넉히 둔다
+      const gap = (height * (isWord ? 0.45 : 0.06 + rand() * 0.26)) / radius;
       angle -= half;
-      const edge = tierEdge(t);
+      if (covered(t, angle, half)) {
+        angle -= half + gap;
+        continue;
+      }
       items.push({
         token,
-        t: THREE.MathUtils.clamp(t + (rand() - 0.5) * height * 0.05, 0.001, 0.985),
+        t: THREE.MathUtils.clamp(t + ((rand() - 0.5) * height * (isWord ? 0.1 : 0.55)) / TREE.height, 0.001, 0.985),
         angle,
-        radius: radius * (0.955 + rand() * 0.07),
+        radius: radius * (isWord ? 1.02 : 0.95 + rand() * 0.08),
         height: size,
         lean: surfaceLean(t),
         billboard: 0,
-        tilt: (rand() - 0.5) * 0.1,
-        brightness: (0.5 + 0.85 * edge ** 1.4) * (0.6 + rand() * 0.8),
+        tilt: (rand() - 0.5) * (isWord ? 0.06 : 0.32),
+        brightness: isWord ? 1 + rand() * 0.3 : (0.72 + 0.75 * edge ** 1.3) * (0.5 + rand() * 1.15),
       });
-      angle -= half + (height * 0.42) / Math.max(radius, 0.12);
+      angle -= half + gap;
     }
-    y += height * 0.94;
+    y += height * 0.86;
   }
 
-  // 2. 가지 끝에 잎처럼 흩어지는 작은 기호
-  const needles = compact ? 2600 : 6200;
+  // 3. 바탕이 비치지 않도록 뒤에 어두운 문자열을 빽빽하게 한 겹 더 깐다
+  const backHeight = compact ? 0.2 : 0.155;
+  for (let by = 0.02; by < TREE.height * 0.97; by += backHeight * 0.66) {
+    const t = by / TREE.height;
+    const height = backHeight * (1 - 0.35 * t);
+    const radius = Math.max(treeRadius(t) * 0.915, 0.08);
+    const step = (height * ADVANCE * 0.98) / radius;
+    const offset = rand() * Math.PI * 2;
+    for (let i = 0; i < Math.ceil((Math.PI * 2) / step); i++) {
+      items.push({
+        token: { text: CHARS[Math.floor(rand() * CHARS.length)], kind: 'char' },
+        t,
+        angle: offset - i * step,
+        radius: radius * (0.99 + rand() * 0.03),
+        height: height * (0.9 + rand() * 0.45),
+        lean: surfaceLean(t),
+        billboard: 0,
+        tilt: (rand() - 0.5) * 0.25,
+        brightness: (0.26 + 0.3 * tierEdge(t)) * (0.6 + rand() * 0.8),
+      });
+    }
+  }
+
+  // 4. 가지 끝에 잎처럼 흩어지는 작은 기호
+  const needles = compact ? 2800 : 6400;
   for (let i = 0; i < needles; i++) {
     const u = 1 - Math.sqrt(1 - (i + 0.5) / needles);
     const tier = Math.floor(u * TREE.tiers);
-    // 절반 이상을 층의 아래쪽 끝으로 모은다
-    const t = rand() < 0.62 ? (tier + rand() ** 2.4 * 0.6) / TREE.tiers : u;
+    // 대부분을 층의 아래쪽 끝으로 모아 가지 모양을 살린다
+    const t = Math.min(rand() < 0.74 ? (tier + rand() ** 2.4 * 0.5) / TREE.tiers : u, 0.985);
     items.push({
-      token: NEEDLES[Math.floor(rand() * NEEDLES.length)],
-      t: Math.min(t, 0.985),
+      token: { text: NEEDLES[Math.floor(rand() * NEEDLES.length)], kind: rand() < 0.12 ? 'spark' : 'char' },
+      t,
       angle: i * GOLDEN + rand() * 0.3,
-      radius: treeRadius(Math.min(t, 0.985)) * (0.9 + rand() * 0.18),
-      height: (compact ? 0.11 : 0.07) + rand() ** 2 * 0.1,
+      radius: treeRadius(t) * (0.92 + rand() * 0.17),
+      height: (compact ? 0.1 : 0.06) + rand() ** 2 * 0.09,
       lean: 0,
       billboard: 1,
       tilt: (rand() - 0.5) * 1.1,
-      brightness: 0.45 + rand() ** 1.4 * 1.5,
-    });
-  }
-
-  // 3. 크게 떠 있는 키워드
-  const headlines = compact ? 26 : 44;
-  for (let i = 0; i < headlines; i++) {
-    const t = (1 - Math.sqrt(1 - (i + 0.6) / headlines)) * 0.86 + 0.015;
-    items.push({
-      token: HEADLINES[i % HEADLINES.length],
-      t,
-      angle: i * GOLDEN + 0.6,
-      radius: treeEnvelope(t) * 0.99,
-      height: (0.24 + rand() * 0.17) * (1 - 0.45 * t),
-      lean: 0.25,
-      billboard: 0,
-      tilt: (rand() - 0.5) * 0.16,
-      brightness: 1.05 + rand() * 0.45,
+      brightness: 0.45 + rand() ** 1.4 * 1.4,
     });
   }
   return items;
 }
 
 export function createCodeGeometry(compact: boolean) {
-  const items = layoutCode(compact);
+  const items = layoutText(compact);
   const rand = random(77);
   const n = items.length;
   const position = new Float32Array(n * 3);
@@ -197,7 +253,7 @@ export function createCodeGeometry(compact: boolean) {
 
     // 가지 끝의 잎 일부에는 눈이 앉는다
     const frosted = item.billboard === 1 && rand() < 0.06 + 0.26 * tierEdge(t) ** 3;
-    c.copy(frosted ? frost : new THREE.Color(SYNTAX[token.kind])).multiplyScalar(Math.min(item.brightness, 1.35) * (frosted ? 0.8 : 1));
+    c.copy(frosted ? frost : new THREE.Color(COLORS[token.kind])).multiplyScalar(Math.min(item.brightness, 1.35) * (frosted ? 0.8 : 1));
     // 전구와 별만 번지도록 글자는 Bloom 기준 밝기 아래에 둔다
     const peak = Math.max(c.r, c.g, c.b);
     if (peak > 0.96) c.multiplyScalar(0.96 / peak);
@@ -232,7 +288,7 @@ export function createCoreGeometry() {
   const points: THREE.Vector2[] = [];
   for (let i = 0; i <= 140; i++) {
     const t = Math.min(i / 140, 0.999);
-    points.push(new THREE.Vector2(treeRadius(t) * 0.86, t * TREE.height));
+    points.push(new THREE.Vector2(treeRadius(t) * 0.88, t * TREE.height));
   }
   return new THREE.LatheGeometry(points, 56);
 }

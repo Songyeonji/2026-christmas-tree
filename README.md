@@ -4,6 +4,8 @@
 
 ![코드 글자로 만든 크리스마스 트리](src/app/opengraph-image.png)
 
+휠, 두 손가락, `+` `-` 버튼으로 확대하고, 끌어서 돌립니다. 선물 상자 7개에는 각각 다른 장난이 숨어 있습니다.
+
 Next.js 16, React Three Fiber, Neon(Postgres) + Drizzle, Tone.js를 씁니다.
 
 ## 실행
@@ -49,8 +51,9 @@ delete from rate_limits;
 | --- | --- |
 | 색 | `src/lib/palette.ts`, `src/app/globals.css` |
 | 트리 모양 | `src/lib/tree.ts`의 `treeRadius` |
-| 트리를 감는 코드 | `src/lib/code-tokens.ts` |
+| 트리의 글자와 단어 | `src/lib/tree-text.ts` |
 | 선물 상자 | `src/components/scene/Gifts.tsx` |
+| 선물 속 장난 | `src/lib/surprises.ts`, `src/components/scene/Surprises.tsx` |
 | 하늘과 설산 | `src/components/scene/Landscape.tsx` |
 | 캐롤 | `src/audio/scores.ts` |
 

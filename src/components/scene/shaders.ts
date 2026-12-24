@@ -75,6 +75,11 @@ void main() {
 }`;
 
 const garland = /* glsl */ `
+uniform float uParty;
+vec3 partyColor(vec3 base, float along) {
+  vec3 hue = 0.5 + 0.5 * cos(6.2832 * (along * 5.0 - uTime * 0.7 + vec3(0.0, 0.33, 0.67)));
+  return mix(base, hue * hue * 1.5 + 0.03, uParty);
+}
 // 바닥부터 꼭대기까지 차례로 켜지고, 켜진 뒤에는 밝은 물결이 나선을 타고 오른다
 float litAt(float y) { return smoothstep(0.0, 0.12, uOn * 1.12 - y / 8.0); }
 float chase(float along) { return pow(0.5 + 0.5 * sin(along * 44.0 - uTime * 1.5), 6.0); }`;
@@ -84,10 +89,13 @@ uniform float uScale, uTime, uPulse, uOn, uTwinkle, uSoft;
 attribute float aSeed, aAlong;
 varying float vGlow;
 varying float vFade;
+varying vec3 vTint;
+uniform vec3 uColor;
 ${garland}
 
 void main() {
   float lit = litAt(position.y);
+  vTint = partyColor(uColor, aAlong);
   float twinkle = 0.8 + 0.2 * sin(uTime * (1.0 + fract(aSeed * 7.3)) + aSeed * 40.0);
   vGlow = lit * mix(1.0, twinkle + chase(aAlong) * 0.9, uTwinkle);
   vGlow *= 1.0 + uPulse * 0.6 * step(0.5, fract(aSeed * 3.7));
@@ -99,25 +107,25 @@ void main() {
 }`;
 
 export const lightsFragment = /* glsl */ `
-uniform vec3 uColor;
+varying vec3 vTint;
 varying float vGlow;
 
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
   if (d > 1.0) discard;
-  gl_FragColor = vec4(uColor * vGlow * mix(3.6, 1.7, d), 1.0);
+  gl_FragColor = vec4(vTint * vGlow * mix(3.6, 1.7, d), 1.0);
 }`;
 
 /** 눈밭에 비친 전구. 아래로 뒤집은 전구를 넓고 흐리게 그린다. */
 export const reflectionFragment = /* glsl */ `
-uniform vec3 uColor;
+varying vec3 vTint;
 varying float vGlow;
 varying float vFade;
 
 void main() {
   vec2 q = (gl_PointCoord - 0.5) * vec2(3.4, 2.0); // 세로로 길게 번진다
   float a = exp(-dot(q, q) * 3.5) * vFade * vGlow;
-  gl_FragColor = vec4(uColor * a * 0.34, a * 0.34);
+  gl_FragColor = vec4(vTint * a * 0.34, a * 0.34);
 }`;
 
 export const wireVertex = /* glsl */ `
@@ -139,7 +147,7 @@ ${garland}
 void main() {
   float lit = litAt(vY);
   if (lit < 0.01) discard;
-  gl_FragColor = vec4(uColor * lit * (0.55 + chase(vUv.x) * 1.5 * uTwinkle), 1.0);
+  gl_FragColor = vec4(partyColor(uColor, vUv.x) * lit * (0.55 + chase(vUv.x) * 1.5 * uTwinkle), 1.0);
 }`;
 
 export const haloVertex = /* glsl */ `
@@ -164,7 +172,7 @@ void main() {
 }`;
 
 export const snowVertex = /* glsl */ `
-uniform float uTime, uHeight, uScale, uFocus;
+uniform float uTime, uHeight, uScale, uFocus, uStorm, uWind;
 attribute float aSpeed, aSeed, aSize;
 varying float vAlpha;
 varying float vBlur;
@@ -172,6 +180,7 @@ varying float vBlur;
 void main() {
   vec3 pos = position;
   pos.y = mod(position.y - uTime * aSpeed, uHeight) - 1.0;
+  pos.x = mod(position.x + 20.0 + uWind * (0.7 + fract(aSeed * 3.3) * 0.8), 40.0) - 20.0; // 눈보라에 떠밀린다
   pos.x += sin(uTime * 0.5 + aSeed) * 0.4;
   pos.z += cos(uTime * 0.35 + aSeed * 1.7) * 0.3;
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
@@ -181,7 +190,7 @@ void main() {
   float dist = -mv.z;
   vBlur = clamp((uFocus - dist) / (uFocus - 3.0), 0.0, 1.0);
   vBlur *= vBlur;
-  gl_PointSize = clamp(aSize * (1.0 + vBlur * 1.6) * uScale / dist, 1.0, 90.0);
+  gl_PointSize = clamp(aSize * (1.0 + vBlur * 1.6) * (1.0 + uStorm * 1.3) * uScale / dist, 1.0, 90.0);
   vAlpha = mix(0.9, 0.2, vBlur);
   vAlpha *= mix(1.0, 0.45, smoothstep(uFocus, uFocus + 14.0, dist)); // 먼 눈은 작고 옅다
   vAlpha *= smoothstep(1.2, 3.0, dist) * smoothstep(-0.9, 0.0, pos.y) * smoothstep(uHeight - 1.0, uHeight - 3.0, pos.y);
@@ -361,4 +370,69 @@ void main() {
   float toTree = clamp(dot(vNormalW, normalize(vec3(0.0, 0.9, 0.35))), 0.0, 1.0);
   vec3 color = vec3(0.075, 0.110, 0.200) + vec3(0.72, 0.47, 0.22) * pow(toTree, 1.6) * uOn;
   gl_FragColor = vec4(color, smoothstep(0.05, 0.75, vHeight) * 0.95 * uOn);
+}`;
+
+/** 선물에서 나온 유령. 치마 끝이 물결친다. */
+export const ghostVertex = /* glsl */ `
+uniform float uTime;
+varying vec3 vNormalV;
+varying vec3 vView;
+varying float vLow;
+void main() {
+  vLow = smoothstep(0.1, -0.85, position.y);
+  float a = atan(position.z, position.x);
+  vec3 p = position;
+  p.xz *= 1.0 + vLow * 0.13 * sin(a * 6.0 + uTime * 5.0);
+  p.y += vLow * 0.09 * sin(a * 6.0 - uTime * 4.0);
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  vNormalV = normalize(normalMatrix * normal);
+  vView = normalize(-mv.xyz);
+  gl_Position = projectionMatrix * mv;
+}`;
+
+export const ghostFragment = /* glsl */ `
+uniform float uAlpha;
+varying vec3 vNormalV;
+varying vec3 vView;
+varying float vLow;
+void main() {
+  float rim = pow(1.0 - abs(dot(normalize(vNormalV), normalize(vView))), 1.8);
+  vec3 color = mix(vec3(0.62, 0.74, 0.92), vec3(0.95, 1.05, 1.25), rim);
+  gl_FragColor = vec4(color, uAlpha * mix(0.78 + rim * 0.2, 0.25, vLow));
+}`;
+
+/** 글자가 터지는 불꽃놀이. */
+export const fireworkVertex = /* glsl */ `
+uniform float uTime;
+uniform vec3 uFrom;
+attribute vec3 aDirection, aTarget, aColor;
+attribute vec4 aCell;
+attribute vec4 aShape;  // 너비, 높이, 발사 시각, 시드
+varying vec2 vUv;
+varying vec3 vColor;
+void main() {
+  float t = uTime - aShape.z;
+  float rise = clamp(t / 0.75, 0.0, 1.0);
+  float after = max(t - 0.75, 0.0);
+  vec3 center = mix(uFrom, aTarget, 1.0 - pow(1.0 - rise, 2.0));
+  center += aDirection * (1.0 - exp(-2.6 * after)) * 2.7;
+  center.y -= after * after * 0.42;
+  float size = t < 0.0 ? 0.0 : mix(0.35, 1.0, smoothstep(0.0, 0.15, after));
+  size *= 1.0 - smoothstep(1.7, 2.7, after);
+  float turn = (aShape.w - 0.5) * after * 2.4;
+  vec2 corner = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * (position.xy * aShape.xy * size);
+  vec4 mv = modelViewMatrix * vec4(center, 1.0);
+  mv.xy += corner;
+  gl_Position = projectionMatrix * mv;
+  vUv = vec2(aCell.x + uv.x * aCell.z, aCell.y + (1.0 - uv.y) * aCell.w);
+  vColor = aColor * (1.0 + 2.2 * exp(-after * 2.0));
+}`;
+
+export const fireworkFragment = /* glsl */ `
+uniform sampler2D uAtlas;
+varying vec2 vUv;
+varying vec3 vColor;
+void main() {
+  if (texture2D(uAtlas, vUv).a < 0.45) discard;
+  gl_FragColor = vec4(vColor, 1.0);
 }`;

@@ -5,12 +5,12 @@ import { GOLD } from '@/lib/palette';
 import { pulse } from '@/lib/pulse';
 import { TREE } from '@/lib/tree';
 import {
-  createCodeAtlas,
   createCodeGeometry,
   createCoreGeometry,
   createLightsGeometry,
   createStarGeometry,
   createWireGeometry,
+  getAtlas,
   glow,
 } from './geometry';
 import { motion, pointScale } from './motion';
@@ -35,7 +35,7 @@ export function CodeTree({ compact }: { compact: boolean }) {
     uniforms: {
       uProgress: { value: 0 },
       uTime: { value: 0 },
-      uAtlas: { value: createCodeAtlas() },
+      uAtlas: { value: getAtlas() },
       uCutoff: { value: compact ? 0.5 : 0.04 },
     },
     vertexShader: codeVertex,
@@ -64,7 +64,7 @@ export function CodeTree({ compact }: { compact: boolean }) {
       </mesh>
       {/* 핸들러가 있어야 뒤편 구슬로 클릭이 통과하지 않는다 */}
       <mesh ref={body} geometry={core} onClick={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()}>
-        <meshBasicMaterial color="#04100E" side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#0B3324" side={THREE.DoubleSide} />
       </mesh>
       <mesh ref={trunk} position={[0, -0.4, 0]} visible={false}>
         <cylinderGeometry args={[0.3, 0.4, 0.9, 16]} />
@@ -83,6 +83,7 @@ export function Lights({ count, twinkle }: { count: number; twinkle: boolean }) 
     uPulse: { value: 0 },
     uOn: { value: 0 },
     uTwinkle: { value: 0 },
+    uParty: { value: 0 },
     uColor: { value: new THREE.Color(GOLD) },
   }));
   const [bulbs] = useState(() => ({
@@ -109,6 +110,7 @@ export function Lights({ count, twinkle }: { count: number; twinkle: boolean }) 
     shared.uScale.value = pointScale(state);
     shared.uTime.value = motion.time;
     shared.uOn.value = motion.light;
+    shared.uParty.value = motion.party;
     shared.uTwinkle.value = twinkle ? 1 : 0;
     shared.uPulse.value = twinkle ? pulse.value : 0;
   });

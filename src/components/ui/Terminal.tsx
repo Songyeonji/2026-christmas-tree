@@ -42,7 +42,7 @@ export function BuildLog({ count, onSkip }: { count: number | null; onSkip: () =
   const [shown, setShown] = useState(1);
   const lines = [
     '> christmas@2026.12.25 build',
-    '✓ 코드로 나뭇가지 엮기',
+    '✓ 문자열로 나뭇가지 엮기',
     '✓ 전구 줄 감기',
     '✓ 선물 놓기',
     count === null ? '… 소원 불러오는 중' : `✓ 소원 ${count}개 달기`,

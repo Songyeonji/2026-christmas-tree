@@ -8,9 +8,11 @@ import { useStore } from '@/store';
 import Scene from './scene/Scene';
 import { StatusBar } from './ui/StatusBar';
 import { BuildLog, Terminal } from './ui/Terminal';
+import { SurpriseOverlay } from './ui/SurpriseOverlay';
 import { WishCard } from './ui/WishCard';
 import { WishForm } from './ui/WishForm';
 import { WishLog } from './ui/WishLog';
+import { ZoomControls } from './ui/ZoomControls';
 
 function supportsWebGL() {
   try {
@@ -81,8 +83,8 @@ export default function App() {
             <p className="font-mono text-base font-semibold md:text-xl">
               Merry Christmas{recipient && <span className="text-gold">, {recipient}</span>}
             </p>
-            <p className="mt-1.5 text-[13px] text-dim md:text-sm">
-              {failed ? '소원을 불러오지 못했어요. 다시 시도하고 있습니다.' : '구슬을 누르면 소원이 열려요'}
+            <p className={`mt-1.5 text-[13px] text-dim md:text-sm ${failed ? '' : 'hint'}`}>
+              {failed ? '소원을 불러오지 못했어요. 다시 시도하고 있습니다.' : '구슬을 누르면 소원이 열리고, 확대해서 볼 수도 있어요'}
             </p>
           </header>
 
@@ -91,6 +93,8 @@ export default function App() {
             {selected && <WishCard key={selected.id} wish={selected} onClose={() => set({ selected: null })} />}
           </div>
 
+          {webgl && <ZoomControls />}
+          <SurpriseOverlay />
           <StatusBar count={loaded ? wishes.length : null} onLog={() => setLogOpen(true)} onMute={toggleMute} />
           {logOpen && (
             <WishLog
@@ -104,7 +108,7 @@ export default function App() {
         </>
       )}
 
-      {hovered && !selected && (
+      {hovered && hovered.nickname !== selected?.nickname && (
         <span
           className="pointer-events-none glass fixed z-10 rounded-lg px-2.5 py-1 text-xs"
           style={{ left: Math.min(hovered.x + 14, window.innerWidth - 150), top: hovered.y + 14 }}

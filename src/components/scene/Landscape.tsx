@@ -98,7 +98,7 @@ export function Landscape({ compact }: { compact: boolean }) {
 export function Snow({ count }: { count: number }) {
   const [geometry] = useState(() => createSnowGeometry(count));
   const [args] = useState(() => ({
-    uniforms: { uTime: { value: 0 }, uHeight: { value: SNOW_HEIGHT }, uScale: { value: 1 }, uFocus: { value: 15 } },
+    uniforms: { uTime: { value: 0 }, uHeight: { value: SNOW_HEIGHT }, uScale: { value: 1 }, uFocus: { value: 15 }, uStorm: { value: 0 }, uWind: { value: 0 } },
     vertexShader: snowVertex,
     fragmentShader: snowFragment,
     transparent: true,
@@ -111,7 +111,9 @@ export function Snow({ count }: { count: number }) {
     const { uniforms } = material.current;
     uniforms.uTime.value = motion.time;
     uniforms.uScale.value = pointScale(state);
-    uniforms.uFocus.value = state.camera.position.z - 2; // 트리 앞면에 초점
+    uniforms.uStorm.value = motion.storm;
+    uniforms.uWind.value = motion.wind;
+    uniforms.uFocus.value = Math.max(state.camera.position.z - 2, 5); // 트리 앞면에 초점
   });
 
   return (
