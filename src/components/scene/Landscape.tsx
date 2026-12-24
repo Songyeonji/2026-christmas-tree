@@ -9,8 +9,8 @@ import { backdropFragment, forestFragment, groundFragment, skyFragment, snowFrag
 
 const color = (hex: string) => ({ value: new THREE.Color(hex) });
 
-const SKY_SIZE = [140, 34] as const;
-const SKY_POSITION = [0, 15, -30] as const;
+const SKY_SIZE = [140, 40] as const;
+const SKY_POSITION = [0, 12, -30] as const;
 
 /** 설산이 있는 하늘을 텍스처에 한 번 그려 둔다. 매 프레임 계산하면 내장 그래픽에서 무겁다. */
 function bakeSky(gl: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget) {
