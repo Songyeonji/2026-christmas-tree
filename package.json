@@ -9,9 +9,10 @@
     "lint": "eslint",
     "test": "tsx --test tests/*.test.ts",
     "db:generate": "drizzle-kit generate",
-    "db:push": "drizzle-kit push",
     "db:seed": "tsx scripts/seed.ts",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "vercel-build": "tsx scripts/migrate.ts && next build"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",

@@ -9,19 +9,14 @@ Next.js 16, React Three Fiber, Neon(Postgres) + Drizzle, Tone.js를 씁니다.
 ## 실행
 
 1. [Neon](https://neon.com)에서 프로젝트를 만들고 연결 문자열을 복사합니다.
-2. `.env.example`을 `.env.local`로 복사하고 두 값을 채웁니다.
-
-   | 이름 | 값 |
-   | --- | --- |
-   | `DATABASE_URL` | Neon 연결 문자열 |
-   | `IP_HASH_SECRET` | `openssl rand -hex 32` 결과 |
+2. `.env.example`을 `.env.local`로 복사하고 `DATABASE_URL`을 채웁니다.
 
 3. 설치하고 테이블을 만든 뒤 실행합니다.
 
    ```bash
    npm install
-   npm run db:push   # 테이블 생성
-   npm run db:seed   # 첫 소원 8개 (선택)
+   npm run db:migrate # 테이블 생성
+   npm run db:seed    # 첫 소원 8개 (선택)
    npm run dev
    ```
 
@@ -29,7 +24,7 @@ Next.js 16, React Three Fiber, Neon(Postgres) + Drizzle, Tone.js를 씁니다.
 
 ## 배포
 
-Vercel에서 이 저장소를 가져오고 환경 변수 두 개를 등록합니다.
+Vercel에서 이 저장소를 가져오고 Storage 탭에서 Neon을 연결하면 `DATABASE_URL`이 자동으로 등록됩니다. 테이블은 빌드할 때 만들어집니다. DB를 나중에 연결했다면 한 번 다시 배포합니다.
 
 ## 운영
 
