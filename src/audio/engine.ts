@@ -1,5 +1,6 @@
 import * as Tone from 'tone';
 import { pulse } from '@/lib/pulse';
+import { closeMediaChannel, openMediaChannel } from './ios-media-channel';
 import { CHORDS, PLAYLIST } from './scores';
 
 type Event = { time: number; note: string; dur: number; voice: 'bell' | 'pad' | 'sleigh' };
@@ -30,21 +31,17 @@ export function compile(playlist = PLAYLIST) {
 
 let bell: Tone.PolySynth<Tone.FMSynth> | null = null;
 
-/** 아이폰 무음 모드에서도 음악처럼 재생한다. Safari에만 있는 기능이다. */
-function playInSilentMode() {
-  const { audioSession } = navigator as Navigator & { audioSession?: { type: string } };
-  if (audioSession) audioSession.type = 'playback';
-}
-
 /** 전화나 화면 잠금 뒤에 멈춘 오디오를 다시 켠다. 휴대폰에서는 터치 안에서 불러야 한다. */
 function wake() {
-  if (bell && Tone.getContext().state !== 'running') void Tone.start();
+  if (!bell || document.hidden || Tone.getDestination().mute) return;
+  openMediaChannel();
+  if (Tone.getContext().state !== 'running') void Tone.start();
 }
 
 /** 브라우저 정책 때문에 반드시 클릭이나 키 입력 핸들러에서 부른다. */
 export async function startCarol() {
   if (bell) return;
-  playInSilentMode();
+  openMediaChannel();
   const unlocked = Tone.start(); // 터치가 유효한 동안 가장 먼저 부른다
   Tone.getDestination().volume.value = 7; // 휴대폰 스피커에서도 들리는 크기
   const reverb = new Tone.Reverb({ decay: 4, wet: 0.35 }).toDestination();
@@ -84,8 +81,10 @@ export async function startCarol() {
   Tone.getTransport().start('+0.1');
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) Tone.getTransport().pause();
-    else {
+    if (document.hidden) {
+      Tone.getTransport().pause();
+      closeMediaChannel();
+    } else {
       wake();
       Tone.getTransport().start();
     }
@@ -95,8 +94,9 @@ export async function startCarol() {
 }
 
 export function setMuted(muted: boolean) {
-  if (!muted) wake();
   Tone.getDestination().mute = muted;
+  if (muted) closeMediaChannel();
+  else wake();
 }
 
 /** 새 소원이 달릴 때 나는 종소리. */

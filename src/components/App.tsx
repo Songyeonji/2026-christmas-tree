@@ -6,6 +6,7 @@ import { useMedia } from '@/hooks/use-media';
 import { useWishes } from '@/hooks/use-wishes';
 import { useStore } from '@/store';
 import Scene from './scene/Scene';
+import { KakaoNotice } from './ui/KakaoNotice';
 import { StatusBar } from './ui/StatusBar';
 import { BuildLog, Terminal } from './ui/Terminal';
 import { SurpriseOverlay } from './ui/SurpriseOverlay';
@@ -74,7 +75,12 @@ export default function App() {
         </p>
       )}
 
-      {phase === 'terminal' && <Terminal onStart={start} />}
+      {phase === 'terminal' && (
+        <>
+          <Terminal onStart={start} />
+          <KakaoNotice className="absolute bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 w-max -translate-x-1/2" />
+        </>
+      )}
       {phase === 'building' && <BuildLog count={loaded ? wishes.length : null} onSkip={() => set({ phase: 'lit' })} />}
 
       {lit && (
@@ -93,6 +99,7 @@ export default function App() {
             {selected && <WishCard key={selected.id} wish={selected} onClose={() => set({ selected: null })} />}
           </div>
 
+          <KakaoNotice className="absolute left-3 top-[5.25rem] w-max" />
           {webgl && <ZoomControls />}
           <SurpriseOverlay />
           <StatusBar count={loaded ? wishes.length : null} onLog={() => setLogOpen(true)} onMute={toggleMute} />
