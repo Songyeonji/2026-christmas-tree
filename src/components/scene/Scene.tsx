@@ -33,7 +33,8 @@ export default function Scene({ wishes }: { wishes: Wish[] }) {
       <ambientLight intensity={0.75} color="#8FA9DE" />
       <directionalLight position={[4, 8, 9]} intensity={1.7} color="#FFF1DC" />
       <Stage reduced={reduced} wishes={wishes} compact={compact} />
-      <Landscape />
+      <Landscape compact={compact} />
+      <AdaptiveResolution />
       <Gifts compact={compact} />
       <Star />
       <Snow count={compact ? 1400 : 3600} />
@@ -98,6 +99,29 @@ function Stage({ wishes, compact, reduced }: { wishes: Wish[]; compact: boolean;
       {flying && <FlyingWish key={flying.id} wish={flying} tree={tree} />}
     </>
   );
+}
+
+const SLOW_FRAME = 1 / 38;
+
+/** 프레임이 계속 느리면 해상도를 한 단계씩 낮춘다. 글자가 읽히도록 1배까지만. */
+function AdaptiveResolution() {
+  const setDpr = useThree((s) => s.setDpr);
+  const sample = useRef({ frames: 0, time: 0 });
+
+  useFrame(({ viewport }, dt) => {
+    // 뒤에 있는 탭은 브라우저가 일부러 늦추므로 재지 않는다
+    if (dt > 0.25 || document.hidden) {
+      sample.current = { frames: 0, time: 0 };
+      return;
+    }
+    sample.current.frames += 1;
+    sample.current.time += dt;
+    if (sample.current.time < 1.5) return;
+    const average = sample.current.time / sample.current.frames;
+    sample.current = { frames: 0, time: 0 };
+    if (average > SLOW_FRAME && viewport.dpr > 1) setDpr(Math.max(1, viewport.dpr * 0.8));
+  });
+  return null;
 }
 
 /** 좌우로 끌면 트리가 돈다. */

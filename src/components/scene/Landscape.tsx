@@ -5,16 +5,50 @@ import { SKY } from '@/lib/palette';
 import { GROUND_Y } from './CodeTree';
 import { createSnowGeometry, SNOW_HEIGHT } from './geometry';
 import { motion, pointScale } from './motion';
-import { forestFragment, groundFragment, skyFragment, snowFragment, snowVertex, worldVertex } from './shaders';
+import { backdropFragment, forestFragment, groundFragment, skyFragment, snowFragment, snowVertex, worldVertex } from './shaders';
 
 const color = (hex: string) => ({ value: new THREE.Color(hex) });
 
-/** 하늘과 설산, 침엽수 숲, 눈밭. 멀리 있는 것부터 그린다. */
-export function Landscape() {
-  const [sky] = useState(() => ({
-    uniforms: { uTime: { value: 0 }, uTop: color(SKY.top), uMiddle: color(SKY.middle), uHorizon: color(SKY.horizon) },
+const SKY_SIZE = [140, 34] as const;
+const SKY_POSITION = [0, 15, -30] as const;
+
+/** 설산이 있는 하늘을 텍스처에 한 번 그려 둔다. 매 프레임 계산하면 내장 그래픽에서 무겁다. */
+function bakeSky(gl: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget) {
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uTop: color(SKY.top), uMiddle: color(SKY.middle), uHorizon: color(SKY.horizon) },
     vertexShader: worldVertex,
     fragmentShader: skyFragment,
+    blending: THREE.NoBlending,
+  });
+  const [w, h] = SKY_SIZE;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
+  plane.position.set(...SKY_POSITION);
+  const scene = new THREE.Scene().add(plane);
+  const camera = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 10);
+  camera.position.set(SKY_POSITION[0], SKY_POSITION[1], SKY_POSITION[2] + 5);
+
+  const previous = gl.getRenderTarget();
+  gl.setRenderTarget(target);
+  gl.render(scene, camera);
+  gl.setRenderTarget(previous);
+  plane.geometry.dispose();
+  material.dispose();
+}
+
+/** 하늘과 설산, 침엽수 숲, 눈밭. 멀리 있는 것부터 그린다. */
+export function Landscape({ compact }: { compact: boolean }) {
+  const [target] = useState(() => {
+    const width = compact ? 2048 : 3584;
+    return new THREE.WebGLRenderTarget(width, Math.round((width * SKY_SIZE[1]) / SKY_SIZE[0]), {
+      type: THREE.HalfFloatType,
+      depthBuffer: false,
+    });
+  });
+  const baked = useRef(false);
+  const [sky] = useState(() => ({
+    uniforms: { uTime: { value: 0 }, uSky: { value: target.texture } },
+    vertexShader: worldVertex,
+    fragmentShader: backdropFragment,
     depthWrite: false,
   }));
   const [forest] = useState(() => ({
@@ -34,15 +68,19 @@ export function Landscape() {
   const skyMaterial = useRef<THREE.ShaderMaterial>(null);
   const groundMaterial = useRef<THREE.ShaderMaterial>(null);
 
-  useFrame(() => {
+  useFrame(({ gl }) => {
+    if (!baked.current) {
+      bakeSky(gl, target);
+      baked.current = true;
+    }
     if (skyMaterial.current) skyMaterial.current.uniforms.uTime.value = motion.time;
     if (groundMaterial.current) groundMaterial.current.uniforms.uOn.value = motion.light;
   });
 
   return (
     <>
-      <mesh position={[0, 12, -30]} renderOrder={-10} raycast={() => null}>
-        <planeGeometry args={[140, 56]} />
+      <mesh position={SKY_POSITION} renderOrder={-10} raycast={() => null}>
+        <planeGeometry args={[...SKY_SIZE]} />
         <shaderMaterial ref={skyMaterial} args={[sky]} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y, 0]} renderOrder={-6} raycast={() => null}>

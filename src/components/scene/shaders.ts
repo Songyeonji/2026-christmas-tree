@@ -1,6 +1,15 @@
 /** 셰이더끼리 함께 쓰는 노이즈. */
 const noise = /* glsl */ `
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// sin 기반 해시는 GPU마다 반올림이 달라 무늬가 끊긴다. 정수 연산으로 어디서나 같은 값을 만든다.
+float hash(vec2 p) {
+  uvec2 q = uvec2(ivec2(floor(p)) + 32768);
+  q = q * 1664525u + 1013904223u;
+  q.x += q.y * 1664525u;
+  q.y += q.x * 1664525u;
+  q ^= q >> 16u;
+  q.x += q.y * 1664525u;
+  return float((q.x ^ (q.x >> 16u)) & 0xffffffu) / 16777215.0;
+}
 float vnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
@@ -190,24 +199,25 @@ void main() {
 }`;
 
 export const worldVertex = /* glsl */ `
+varying vec2 vPos;
 varying vec3 vWorld;
 void main() {
+  vPos = uv * 2.0 - 1.0;
   vec4 world = modelMatrix * vec4(position, 1.0);
   vWorld = world.xyz;
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 
-/** 네이비 밤하늘, 별, 두 겹의 설산. */
+/** 네이비 밤하늘과 두 겹의 설산. 무거워서 처음 한 번만 텍스처에 그린다. */
 export const skyFragment = /* glsl */ `
 uniform vec3 uTop, uMiddle, uHorizon;
-uniform float uTime;
 varying vec3 vWorld;
 ${noise}
 
 // 꺾은선 노이즈를 겹쳐 뾰족한 봉우리를 만든다
 float crag(float x) {
   float i = floor(x);
-  return mix(hash(vec2(i, 1.7)), hash(vec2(i + 1.0, 1.7)), x - i);
+  return mix(hash(vec2(i, 17.0)), hash(vec2(i + 1.0, 17.0)), x - i);
 }
 float ridge(float x, float seed) {
   x += seed * 31.0;
@@ -240,14 +250,30 @@ void main() {
   vec3 color = mix(uHorizon, uMiddle, smoothstep(0.0, 0.42, h));
   color = mix(color, uTop, smoothstep(0.3, 1.0, h));
 
-  vec2 g = vWorld.xy * 1.5;
-  float star = step(0.985, hash(floor(g)));
-  float d = length(fract(g) - 0.5 - (vec2(hash(floor(g) + 3.0), hash(floor(g) + 9.0)) - 0.5) * 0.6);
-  float blink = 0.6 + 0.4 * sin(uTime * 0.8 + hash(floor(g) + 5.0) * 40.0);
-  color += star * smoothstep(0.07, 0.0, d) * blink * smoothstep(0.35, 0.7, h) * vec3(0.55, 0.65, 0.85);
-
+  vec3 clear = color;
   color = mountain(color, 4.4, 2.0, uMiddle * 1.7, vec3(0.110, 0.158, 0.275), 0.42);
   color = mountain(color, 0.6, 5.0, uMiddle * 1.05, vec3(0.098, 0.142, 0.250), 0.62);
+  gl_FragColor = vec4(color, all(equal(color, clear)) ? 1.0 : 0.0);
+}`;
+
+/** 저장해 둔 하늘에 별의 깜빡임만 더한다. */
+export const backdropFragment = /* glsl */ `
+uniform sampler2D uSky;
+uniform float uTime;
+varying vec2 vPos;
+varying vec3 vWorld;
+${noise}
+
+void main() {
+  vec3 color = texture2D(uSky, vPos * 0.5 + 0.5).rgb;
+  float sky = texture2D(uSky, vPos * 0.5 + 0.5).a; // 산이면 0
+  vec2 g = vWorld.xy * 1.5;
+  vec2 id = floor(g);
+  if (hash(id) > 0.985) {
+    float d = length(fract(g) - 0.5 - (vec2(hash(id + 3.0), hash(id + 9.0)) - 0.5) * 0.6);
+    float blink = 0.6 + 0.4 * sin(uTime * 0.8 + hash(id + 5.0) * 40.0);
+    color += smoothstep(0.07, 0.0, d) * blink * smoothstep(8.0, 16.0, vWorld.y) * sky * vec3(0.55, 0.65, 0.85);
+  }
   color += (hash(gl_FragCoord.xy) - 0.5) / 255.0; // 그라데이션 띠 방지
   gl_FragColor = vec4(color, 1.0);
 }`;
