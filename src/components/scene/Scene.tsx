@@ -1,0 +1,124 @@
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
+import { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { useMedia, useReducedMotion } from '@/hooks/use-media';
+import { BACKGROUND } from '@/lib/palette';
+import { facingRotation, shortestTurn } from '@/lib/tree';
+import type { Wish } from '@/lib/types';
+import { useStore } from '@/store';
+import { CodeTree, Lights, Star } from './CodeTree';
+import { motion } from './motion';
+import { Ground, Snow } from './Snow';
+import { FlyingWish, WishOrnaments } from './WishOrnaments';
+
+const BUILD_SECONDS = 3.4;
+const LIGHT_SECONDS = 1.8;
+
+export default function Scene({ wishes }: { wishes: Wish[] }) {
+  // 기기 성능에 맞춘 개수는 처음 한 번만 정한다
+  const compactNow = useMedia('(max-width: 767px), (pointer: coarse)');
+  const [compact] = useState(compactNow);
+  const reduced = useReducedMotion();
+
+  return (
+    <Canvas
+      dpr={compact ? [1, 1.5] : [1, 2]}
+      camera={{ fov: 40, near: 0.1, far: 80, position: [0, 4.7, 16] }}
+      gl={{ antialias: false, powerPreference: 'high-performance' }}
+      style={{ touchAction: 'none' }}
+    >
+      <color attach="background" args={[BACKGROUND]} />
+      <ambientLight intensity={1.1} color="#9DB4E0" />
+      <directionalLight position={[4, 8, 9]} intensity={2.6} color="#FFF1DC" />
+      <Stage reduced={reduced} wishes={wishes} compact={compact} />
+      <Ground />
+      <Star />
+      <Snow count={compact ? 1500 : 4000} />
+      <EffectComposer multisampling={compact ? 0 : 4}>
+        <Bloom mipmapBlur luminanceThreshold={1} intensity={0.9} radius={0.72} />
+        <Vignette offset={0.25} darkness={compact ? 0 : 0.6} />
+      </EffectComposer>
+    </Canvas>
+  );
+}
+
+function Stage({ wishes, compact, reduced }: { wishes: Wish[]; compact: boolean; reduced: boolean }) {
+  const tree = useRef<THREE.Group>(null);
+  const flying = useStore((s) => s.flying);
+  useDragRotation();
+
+  useFrame(({ camera, pointer, size }, rawDt) => {
+    const dt = Math.min(rawDt, 0.1); // 탭을 오래 떠났다 와도 튀지 않게
+    const { phase, selected, flying, set } = useStore.getState();
+    if (!reduced) motion.time += dt;
+
+    if (phase === 'building') {
+      motion.build = reduced ? 1 : Math.min(1, motion.build + dt / BUILD_SECONDS);
+      if (motion.build === 1) set({ phase: 'lit' });
+    } else if (phase === 'lit') {
+      motion.build = 1;
+      motion.light = reduced ? 1 : Math.min(1, motion.light + dt / LIGHT_SECONDS);
+    }
+
+    if (tree.current) {
+      const focus = flying ?? selected;
+      const rotation = tree.current.rotation;
+      if (focus) {
+        rotation.y += shortestTurn(rotation.y, facingRotation(focus.id)) * (reduced ? 1 : 1 - Math.exp(-dt * 3.5));
+        motion.drag = 0;
+      } else {
+        rotation.y += motion.drag + (reduced ? 0 : dt * 0.12);
+        motion.drag = 0;
+      }
+    }
+
+    // 세로 화면에서도 트리 좌우가 잘리지 않는 거리. 아래 입력창 자리만큼 트리를 올린다.
+    const aspect = size.width / size.height;
+    const portrait = aspect < 0.8;
+    const distance = Math.max(16, 9.8 / aspect);
+    const lookY = portrait ? 2.6 : 4.1;
+    const sway = reduced || compact ? 0 : 1;
+    const ease = 1 - Math.exp(-dt * 2.5);
+    camera.position.x += (pointer.x * 0.9 * sway - camera.position.x) * ease;
+    camera.position.y += (lookY + 0.6 + pointer.y * 0.4 * sway - camera.position.y) * ease;
+    camera.position.z += (distance - camera.position.z) * (motion.light === 0 && motion.build === 0 ? 1 : ease);
+    camera.lookAt(0, lookY, 0);
+  });
+
+  return (
+    <>
+      <group ref={tree}>
+        <CodeTree count={compact ? 3600 : 7000} />
+        <Lights count={compact ? 150 : 260} twinkle={!reduced} />
+        <WishOrnaments wishes={wishes} />
+      </group>
+      {flying && <FlyingWish key={flying.id} wish={flying} tree={tree} />}
+    </>
+  );
+}
+
+/** 좌우로 끌면 트리가 돈다. */
+function useDragRotation() {
+  const canvas = useThree((s) => s.gl.domElement);
+  useEffect(() => {
+    let lastX: number | null = null;
+    const down = (e: PointerEvent) => { lastX = e.isPrimary ? e.clientX : null; };
+    const move = (e: PointerEvent) => {
+      if (lastX === null || !e.isPrimary) return;
+      motion.drag += (e.clientX - lastX) * 0.006;
+      lastX = e.clientX;
+    };
+    const up = () => { lastX = null; };
+    canvas.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      canvas.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+  }, [canvas]);
+}
