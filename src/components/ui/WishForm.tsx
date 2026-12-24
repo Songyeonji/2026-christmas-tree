@@ -54,7 +54,7 @@ export function WishForm({ open, onToggle, webgl }: Props) {
         ...(webgl ? { flying: wish, selected: null } : { selected: wish }),
       });
       setMessage('');
-      if (!window.matchMedia('(min-width: 768px)').matches) onToggle(false);
+      onToggle(false); // 구슬이 날아가는 모습을 가리지 않게 접는다
     });
   }
 
@@ -64,30 +64,36 @@ export function WishForm({ open, onToggle, webgl }: Props) {
         type="button"
         onClick={() => onToggle(true)}
         disabled={flying !== null}
-        className="rise pointer-events-auto min-h-12 self-center rounded-md bg-gold px-6 font-semibold text-night hover:bg-[#ffd798] disabled:opacity-60 md:self-end"
+        className="glass rise group pointer-events-auto flex min-h-14 items-center gap-4 self-center rounded-full py-1.5 pl-5 pr-1.5 disabled:opacity-60 md:self-end"
       >
-        소원 적기
+        <span className="font-mono text-sm text-dim">
+          <span className="text-leaf">$</span> git commit
+          <span className="caret ml-1.5 inline-block h-[1em] w-[0.5em] translate-y-[0.15em] bg-gold" />
+        </span>
+        <span className="rounded-full bg-gold px-5 py-2.5 text-[15px] font-semibold text-night transition-colors group-hover:bg-[#ffd798]">
+          소원 적기
+        </span>
       </button>
     );
   }
 
-  const field = 'w-full rounded border border-line bg-night/80 px-3 py-2 text-base text-ink placeholder:text-[#7f8ba5]';
+  const field = 'glass-field w-full rounded-xl px-3.5 py-2.5 text-base text-ink placeholder:text-[#8f9bb8]';
 
   return (
-    <form onSubmit={submit} className="rise pointer-events-auto w-full rounded-md border border-line bg-panel/95 md:w-[23rem]">
-      <div className="flex items-center justify-between border-b border-line pl-4 text-sm">
+    <form onSubmit={submit} className="glass rise pointer-events-auto w-full rounded-2xl md:w-[24rem]">
+      <div className="flex items-center justify-between border-b border-white/10 pl-5 font-mono text-sm">
         <span><span className="text-leaf">$</span> git commit</span>
         <button type="button" onClick={() => onToggle(false)} aria-label="입력창 접기" className="grid size-11 place-items-center text-dim hover:text-ink">
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
         </button>
       </div>
-      <div className="space-y-3 p-4">
+      <div className="space-y-4 p-5">
         <label className="block">
-          <span className="mb-1 block text-xs text-dim">--author 닉네임</span>
+          <span className="mb-1 block font-mono text-xs text-dim">--author 닉네임</span>
           <input className={field} value={nickname} maxLength={LIMITS.nickname} onChange={(e) => setNickname(e.target.value)} placeholder="산타의 인턴" autoComplete="nickname" />
         </label>
         <label className="block">
-          <span className="mb-1 flex justify-between text-xs text-dim">
+          <span className="mb-1 flex justify-between font-mono text-xs text-dim">
             <span>-m 소원</span>
             <span aria-hidden="true">{message.length}/{LIMITS.message}</span>
           </span>
@@ -99,15 +105,15 @@ export function WishForm({ open, onToggle, webgl }: Props) {
             {ORNAMENTS.map((o, i) => (
               <label key={o.name} className="grid size-10 cursor-pointer place-items-center rounded has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-gold">
                 <input type="radio" name="color" className="peer sr-only" checked={color === i} onChange={() => setColor(i)} aria-label={o.name} />
-                <span className="size-5 rounded-full ring-offset-[3px] ring-offset-panel peer-checked:ring-2 peer-checked:ring-ink" style={{ background: o.hex }} />
+                <span className="size-5 rounded-full ring-offset-[3px] ring-offset-[#141d3a] peer-checked:ring-2 peer-checked:ring-ink" style={{ background: o.hex }} />
               </label>
             ))}
           </fieldset>
-          <button type="submit" disabled={!ready || pending || flying !== null} className="min-h-11 rounded bg-gold px-4 font-semibold text-night hover:bg-[#ffd798] disabled:bg-line disabled:text-dim">
+          <button type="submit" disabled={!ready || pending || flying !== null} className="min-h-11 rounded-full bg-gold px-5 font-semibold text-night transition-colors hover:bg-[#ffd798] disabled:bg-white/10 disabled:text-dim">
             {pending ? '다는 중' : '트리에 달기'}
           </button>
         </div>
-        <p role="status" className={`text-xs ${error ? 'text-berry' : 'text-dim'}`}>
+        <p role="status" className={`text-[13px] ${error ? 'text-berry' : 'text-dim'}`}>
           {error ? ERRORS[error] : '모두에게 공개돼요. 연락처나 실명은 적지 마세요.'}
         </p>
       </div>

@@ -1,4 +1,6 @@
-export const BACKGROUND = '#070B14';
+export const BACKGROUND = '#070B18';
+/** 밤하늘: 위, 가운데, 지평선 */
+export const SKY = { top: '#050917', middle: '#14234A', horizon: '#33476F' } as const;
 export const GOLD = '#FFC978';
 
 /** 소원 구슬 색. 순서가 DB의 color 값이므로 바꾸지 않는다. */

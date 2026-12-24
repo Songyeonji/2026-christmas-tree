@@ -8,8 +8,9 @@ import { facingRotation, shortestTurn } from '@/lib/tree';
 import type { Wish } from '@/lib/types';
 import { useStore } from '@/store';
 import { CodeTree, Lights, Star } from './CodeTree';
+import { Gifts } from './Gifts';
+import { Landscape, Snow } from './Landscape';
 import { motion } from './motion';
-import { Ground, Snow } from './Snow';
 import { FlyingWish, WishOrnaments } from './WishOrnaments';
 
 const BUILD_SECONDS = 3.4;
@@ -23,21 +24,22 @@ export default function Scene({ wishes }: { wishes: Wish[] }) {
 
   return (
     <Canvas
-      dpr={compact ? [1, 1.5] : [1, 2]}
-      camera={{ fov: 40, near: 0.1, far: 80, position: [0, 4.3, 16.8] }}
-      gl={{ antialias: false, powerPreference: 'high-performance' }}
+      dpr={compact ? [1, 1.5] : [1, 1.75]}
+      camera={{ fov: 40, near: 0.1, far: 80, position: [0, 3.9, 17.6] }}
+      gl={{ alpha: false, antialias: false, powerPreference: 'high-performance' }}
       style={{ touchAction: 'none' }}
     >
       <color attach="background" args={[BACKGROUND]} />
-      <ambientLight intensity={1.1} color="#9DB4E0" />
-      <directionalLight position={[4, 8, 9]} intensity={2.6} color="#FFF1DC" />
+      <ambientLight intensity={0.75} color="#8FA9DE" />
+      <directionalLight position={[4, 8, 9]} intensity={1.7} color="#FFF1DC" />
       <Stage reduced={reduced} wishes={wishes} compact={compact} />
-      <Ground />
+      <Landscape />
+      <Gifts compact={compact} />
       <Star />
-      <Snow count={compact ? 1500 : 4000} />
+      <Snow count={compact ? 1400 : 3600} />
       <EffectComposer multisampling={compact ? 0 : 4}>
-        <Bloom mipmapBlur luminanceThreshold={1} intensity={0.9} radius={0.72} />
-        <Vignette offset={0.25} darkness={compact ? 0 : 0.6} />
+        <Bloom mipmapBlur luminanceThreshold={1} intensity={1.05} radius={0.78} />
+        <Vignette offset={0.25} darkness={compact ? 0 : 0.55} />
       </EffectComposer>
     </Canvas>
   );
@@ -76,8 +78,8 @@ function Stage({ wishes, compact, reduced }: { wishes: Wish[]; compact: boolean;
     // 세로 화면에서도 트리 좌우가 잘리지 않는 거리. 아래 입력창 자리만큼 트리를 올린다.
     const aspect = size.width / size.height;
     const portrait = aspect < 0.8;
-    const distance = Math.max(16.8, 9.8 / aspect);
-    const lookY = portrait ? 2.6 : 3.7;
+    const distance = Math.max(17.6, 10.8 / aspect);
+    const lookY = portrait ? 2.5 : 3.35;
     const sway = reduced || compact ? 0 : 1;
     const ease = 1 - Math.exp(-dt * 2.5);
     camera.position.x += (pointer.x * 0.9 * sway - camera.position.x) * ease;
@@ -89,8 +91,8 @@ function Stage({ wishes, compact, reduced }: { wishes: Wish[]; compact: boolean;
   return (
     <>
       <group ref={tree}>
-        <CodeTree count={compact ? 3600 : 7000} />
-        <Lights count={compact ? 150 : 260} twinkle={!reduced} />
+        <CodeTree compact={compact} />
+        <Lights count={compact ? 170 : 300} twinkle={!reduced} />
         <WishOrnaments wishes={wishes} />
       </group>
       {flying && <FlyingWish key={flying.id} wish={flying} tree={tree} />}

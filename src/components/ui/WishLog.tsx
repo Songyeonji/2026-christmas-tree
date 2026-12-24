@@ -31,19 +31,19 @@ export function WishLog({ onClose, onSelect }: { onClose: () => void; onSelect: 
       onClose={onClose}
       onClick={(e) => e.target === dialog.current && dialog.current.close()}
       aria-labelledby="log-title"
-      className="m-auto h-[min(80dvh,44rem)] w-[min(40rem,calc(100vw-1.5rem))] overflow-hidden rounded-md border border-line bg-panel text-ink backdrop:bg-night/70"
+      className="m-auto h-[min(80dvh,44rem)] w-[min(40rem,calc(100vw-1.5rem))] glass overflow-hidden rounded-2xl text-ink backdrop:bg-night/50"
     >
       <div className="flex h-full flex-col">
-        <div className="flex items-center justify-between border-b border-line pl-4">
-          <h2 id="log-title" className="text-sm"><span className="text-leaf">$</span> git log <span className="sr-only">소원 목록</span></h2>
+        <div className="flex items-center justify-between border-b border-white/10 pl-5">
+          <h2 id="log-title" className="font-mono text-sm"><span className="text-leaf">$</span> git log <span className="sr-only">소원 목록</span></h2>
           <button type="button" onClick={() => dialog.current?.close()} className="min-h-11 px-4 text-sm text-dim hover:text-ink">닫기</button>
         </div>
-        <ul className="flex-1 divide-y divide-line overflow-y-auto">
+        <ul className="flex-1 divide-y divide-white/10 overflow-y-auto">
           {wishes.map((wish) => (
             <li key={wish.id}>
-              <button type="button" onClick={() => onSelect(wish)} className="block w-full px-4 py-3 text-left hover:bg-line/40">
-                <span className="text-xs text-dim"><span className="text-gold">{commitHash(wish.id)}</span> {wish.nickname}</span>
-                <span className="mt-1 block text-sm leading-relaxed">{wish.message}</span>
+              <button type="button" onClick={() => onSelect(wish)} className="block w-full glass-hover px-5 py-3.5 text-left">
+                <span className="font-mono text-xs text-dim"><span className="text-gold">{commitHash(wish.id)}</span> {wish.nickname}</span>
+                <span className="mt-1 block text-[15px] leading-relaxed">{wish.message}</span>
               </button>
             </li>
           ))}

@@ -17,16 +17,16 @@ export function StatusBar({ count, onLog, onMute }: Props) {
     setTimeout(() => setCopied(null), 2000);
   }
 
-  const button = 'h-12 px-2.5 hover:bg-line/60 sm:px-4';
+  const button = 'glass-hover h-11 rounded-full px-3 whitespace-nowrap sm:px-4';
 
   return (
-    <footer className="absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] text-xs sm:text-sm">
-      <p className="truncate pl-4">
+    <footer className="glass rise absolute inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between rounded-full p-0.5 text-[13px] md:inset-x-auto md:bottom-auto md:right-6 md:top-6 md:text-sm">
+      <p className="truncate pl-4 pr-2 font-mono md:pr-4">
         <span className="text-leaf">main</span>
-        {count !== null && <span className="ml-3 text-dim">소원 {count}개</span>}
+        {count !== null && <span className="ml-2.5 text-dim">소원 {count}개</span>}
       </p>
       <div className="flex shrink-0">
-        <button type="button" className={button} onClick={onLog}>git log</button>
+        <button type="button" className={`${button} font-mono`} onClick={onLog}>git log</button>
         <button type="button" className={button} onClick={share}>
           <span aria-live="polite">{copied === 'ok' ? '복사했어요' : copied === 'fail' ? '복사 실패' : '링크 복사'}</span>
         </button>

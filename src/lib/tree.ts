@@ -8,12 +8,17 @@ export function treeRadius(t: number) {
   return (1 - t) * TREE.radius * (1.12 - 0.34 * tier);
 }
 
+/** 층의 끝을 이은 매끈한 바깥선. 전구 줄과 큰 글자가 이 선을 따른다. */
+export function treeEnvelope(t: number) {
+  return (1 - t) * TREE.radius * 1.06 + 0.04;
+}
+
 /** 소원 id로 자리를 정한다. 연속한 id 300개는 서로 다른 자리를 갖는다. */
 export function wishPosition(id: number): [number, number, number] {
   const slot = (id * 181) % SLOTS; // 181은 300과 서로소
   const t = 1 - Math.sqrt(1 - (slot + 0.5) / SLOTS);
   // 층 경계에서는 위층 가지에 묻히지 않도록 바깥쪽 반지름을 쓴다
-  const r = Math.max(treeRadius(t), treeRadius(Math.min(t + 0.03, 0.999))) + 0.06;
+  const r = Math.max(treeRadius(t), treeRadius(Math.min(t + 0.03, 0.999))) + 0.12;
   const a = slot * GOLDEN;
   return [Math.cos(a) * r, t * TREE.height, Math.sin(a) * r];
 }

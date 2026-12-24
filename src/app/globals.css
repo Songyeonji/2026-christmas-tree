@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", monospace;
-  --color-night: #070b14;
-  --color-panel: #0c1322;
-  --color-line: #24304a;
-  --color-ink: #e6ebf5;
-  --color-dim: #97a3bb;
-  --color-leaf: #5cc49a;
+  --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  /* 영문과 기호는 JetBrains Mono, 한글은 Pretendard로 넘어간다 */
+  --font-mono: "JetBrains Mono Variable", "Pretendard Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --color-night: #070b18;
+  --color-ink: #eef2fb;
+  --color-dim: #b4bfd6;
+  --color-leaf: #8ff0c4;
   --color-gold: #ffc978;
-  --color-berry: #ff8286;
+  --color-berry: #ff9a9d;
 }
 
 :root { color-scheme: dark; }
@@ -19,7 +19,7 @@ html, body { height: 100%; }
 body {
   background: var(--color-night);
   color: var(--color-ink);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   overflow: hidden;
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -29,11 +29,32 @@ button:not(:disabled) { cursor: pointer; }
 
 :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
 
+/* 뒤의 트리가 은은하게 비치는 유리판. 글자가 읽히도록 네이비를 깐다. */
+@utility glass {
+  background: linear-gradient(160deg, rgb(38 54 98 / 0.42), rgb(9 15 34 / 0.62));
+  backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid rgb(190 208 255 / 0.16);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 18px 50px rgb(2 5 16 / 0.45);
+}
+
+@utility glass-field {
+  background: rgb(4 8 22 / 0.42);
+  border: 1px solid rgb(190 208 255 / 0.18);
+}
+
+@utility glass-hover {
+  &:hover { background: rgb(190 208 255 / 0.1); }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: #0f1830; backdrop-filter: none; }
+}
+
 @keyframes blink { 50% { opacity: 0; } }
 .caret { animation: blink 1.1s steps(1) infinite; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
-.rise { animation: rise 0.35s ease-out; }
+.rise { animation: rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
 @media (prefers-reduced-motion: reduce) {
   .caret, .rise { animation: none; }

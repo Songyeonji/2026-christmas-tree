@@ -49,7 +49,9 @@ delete from rate_limits;
 | --- | --- |
 | 색 | `src/lib/palette.ts`, `src/app/globals.css` |
 | 트리 모양 | `src/lib/tree.ts`의 `treeRadius` |
-| 글자 종류 | `src/components/scene/geometry.ts`의 `GLYPHS` |
+| 트리를 감는 코드 | `src/lib/code-tokens.ts` |
+| 선물 상자 | `src/components/scene/Gifts.tsx` |
+| 하늘과 설산 | `src/components/scene/Landscape.tsx` |
 | 캐롤 | `src/audio/scores.ts` |
 
 `three`는 0.187.0으로 고정했습니다. `postprocessing`이 아직 0.188을 지원하지 않습니다.

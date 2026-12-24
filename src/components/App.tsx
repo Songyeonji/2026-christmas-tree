@@ -34,7 +34,7 @@ export default function App() {
   const wide = useMedia('(min-width: 768px)');
   const [webgl] = useState(supportsWebGL);
   const [recipient] = useState(readRecipient);
-  const [formOpen, setFormOpen] = useState(wide);
+  const [formOpen, setFormOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
 
   const start = useCallback(() => {
@@ -77,16 +77,16 @@ export default function App() {
 
       {lit && (
         <>
-          <header className="rise pointer-events-none absolute left-4 [text-shadow:0_0_6px_#070b14,0_0_12px_#070b14] top-[max(1rem,env(safe-area-inset-top))] md:left-6 md:top-6">
-            <p className="text-base font-semibold md:text-xl">
+          <header className="rise pointer-events-none absolute left-4 [text-shadow:0_0_8px_#070b18,0_0_18px_#070b18] top-[max(1rem,env(safe-area-inset-top))] md:left-6 md:top-6">
+            <p className="font-mono text-base font-semibold md:text-xl">
               Merry Christmas{recipient && <span className="text-gold">, {recipient}</span>}
             </p>
-            <p className="mt-1 text-xs text-dim md:text-sm">
+            <p className="mt-1.5 text-[13px] text-dim md:text-sm">
               {failed ? '소원을 불러오지 못했어요. 다시 시도하고 있습니다.' : '구슬을 누르면 소원이 열려요'}
             </p>
           </header>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-[calc(3rem+env(safe-area-inset-bottom))] flex flex-col justify-end gap-3 p-3 md:flex-row md:items-end md:justify-between md:p-6">
+          <div className="pointer-events-none absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] flex flex-col justify-end gap-3 p-3 md:bottom-0 md:flex-row md:items-end md:justify-between md:p-6">
             {(wide || !selected) && <WishForm open={formOpen} onToggle={setFormOpen} webgl={webgl} />}
             {selected && <WishCard key={selected.id} wish={selected} onClose={() => set({ selected: null })} />}
           </div>
@@ -106,7 +106,7 @@ export default function App() {
 
       {hovered && !selected && (
         <span
-          className="pointer-events-none fixed z-10 rounded border border-line bg-panel px-2 py-1 text-xs"
+          className="pointer-events-none glass fixed z-10 rounded-lg px-2.5 py-1 text-xs"
           style={{ left: Math.min(hovered.x + 14, window.innerWidth - 150), top: hovered.y + 14 }}
         >
           {hovered.nickname}
