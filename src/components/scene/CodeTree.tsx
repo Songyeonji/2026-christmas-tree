@@ -18,6 +18,7 @@ export function CodeTree({ count }: { count: number }) {
   }));
   const material = useRef<THREE.ShaderMaterial>(null);
   const body = useRef<THREE.Mesh>(null);
+  const trunk = useRef<THREE.Mesh>(null);
 
   useFrame((state) => {
     if (!material.current || !body.current) return;
@@ -28,6 +29,7 @@ export function CodeTree({ count }: { count: number }) {
     const grow = THREE.MathUtils.smoothstep(motion.build, 0.35, 1);
     body.current.visible = grow > 0;
     body.current.scale.set(grow, 1, grow);
+    if (trunk.current) trunk.current.visible = grow > 0;
   });
 
   return (
@@ -39,7 +41,7 @@ export function CodeTree({ count }: { count: number }) {
       <mesh ref={body} geometry={core} onClick={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()}>
         <meshBasicMaterial color="#06120F" side={THREE.DoubleSide} />
       </mesh>
-      <mesh position={[0, -0.4, 0]}>
+      <mesh ref={trunk} position={[0, -0.4, 0]} visible={false}>
         <cylinderGeometry args={[0.28, 0.36, 0.9, 16]} />
         <meshBasicMaterial color="#1A120C" />
       </mesh>

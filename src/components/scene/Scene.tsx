@@ -24,7 +24,7 @@ export default function Scene({ wishes }: { wishes: Wish[] }) {
   return (
     <Canvas
       dpr={compact ? [1, 1.5] : [1, 2]}
-      camera={{ fov: 40, near: 0.1, far: 80, position: [0, 4.7, 16] }}
+      camera={{ fov: 40, near: 0.1, far: 80, position: [0, 4.3, 16.8] }}
       gl={{ antialias: false, powerPreference: 'high-performance' }}
       style={{ touchAction: 'none' }}
     >
@@ -76,8 +76,8 @@ function Stage({ wishes, compact, reduced }: { wishes: Wish[]; compact: boolean;
     // 세로 화면에서도 트리 좌우가 잘리지 않는 거리. 아래 입력창 자리만큼 트리를 올린다.
     const aspect = size.width / size.height;
     const portrait = aspect < 0.8;
-    const distance = Math.max(16, 9.8 / aspect);
-    const lookY = portrait ? 2.6 : 4.1;
+    const distance = Math.max(16.8, 9.8 / aspect);
+    const lookY = portrait ? 2.6 : 3.7;
     const sway = reduced || compact ? 0 : 1;
     const ease = 1 - Math.exp(-dt * 2.5);
     camera.position.x += (pointer.x * 0.9 * sway - camera.position.x) * ease;

@@ -27,7 +27,7 @@ export function Terminal({ onStart }: { onStart: () => void }) {
           <span className="caret ml-1 inline-block h-[1.05em] w-[0.55em] translate-y-[0.18em] bg-gold" />
         </span>
         <span className={`mt-5 block text-sm text-dim transition-opacity duration-500 ${length === COMMAND.length ? '' : 'opacity-0'}`}>
-          Enter를 누르거나 화면을 눌러 주세요. 캐롤이 나와요.
+          Enter를 누르거나 화면을 누르면 캐롤과 함께 켜져요.
         </span>
       </span>
     </button>

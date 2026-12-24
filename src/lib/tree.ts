@@ -12,7 +12,8 @@ export function treeRadius(t: number) {
 export function wishPosition(id: number): [number, number, number] {
   const slot = (id * 181) % SLOTS; // 181은 300과 서로소
   const t = 1 - Math.sqrt(1 - (slot + 0.5) / SLOTS);
-  const r = treeRadius(t) + 0.06;
+  // 층 경계에서는 위층 가지에 묻히지 않도록 바깥쪽 반지름을 쓴다
+  const r = Math.max(treeRadius(t), treeRadius(Math.min(t + 0.03, 0.999))) + 0.06;
   const a = slot * GOLDEN;
   return [Math.cos(a) * r, t * TREE.height, Math.sin(a) * r];
 }

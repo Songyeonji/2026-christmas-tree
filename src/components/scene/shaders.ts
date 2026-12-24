@@ -105,7 +105,7 @@ void main() {
   vec3 snow = vec3(0.030, 0.048, 0.085) * smoothstep(15.0, 2.0, d);
   vec3 warm = vec3(0.34, 0.17, 0.055) * exp(-d * d * 0.055) * uOn;
   float shade = mix(0.35, 1.0, smoothstep(0.6, 3.4, d)); // 트리 아래 그늘
-  float sparkle = step(0.9965, hash(floor(vPos * 22.0))) * 0.35 * smoothstep(9.0, 3.0, d);
+  float sparkle = step(0.9965, hash(floor(vPos * 36.0))) * 0.35 * smoothstep(9.0, 3.0, d);
   float edge = smoothstep(16.0, 7.0, d);
   gl_FragColor = vec4((snow + warm) * shade + sparkle * vec3(0.7, 0.8, 1.0) * (0.3 + uOn), edge);
 }`;

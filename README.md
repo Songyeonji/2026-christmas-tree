@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 소원 트리
 
-## Getting Started
+닉네임과 소원을 적으면 코드 글자로 만든 3D 크리스마스 트리에 구슬로 달립니다. 구슬을 누르면 `git show`처럼 소원이 열립니다.
 
-First, run the development server:
+![코드 글자로 만든 크리스마스 트리](src/app/opengraph-image.png)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Next.js 16, React Three Fiber, Neon(Postgres) + Drizzle, Tone.js를 씁니다.
+
+## 실행
+
+1. [Neon](https://neon.com)에서 프로젝트를 만들고 연결 문자열을 복사합니다.
+2. `.env.example`을 `.env.local`로 복사하고 두 값을 채웁니다.
+
+   | 이름 | 값 |
+   | --- | --- |
+   | `DATABASE_URL` | Neon 연결 문자열 |
+   | `IP_HASH_SECRET` | `openssl rand -hex 32` 결과 |
+
+3. 설치하고 테이블을 만든 뒤 실행합니다.
+
+   ```bash
+   npm install
+   npm run db:push   # 테이블 생성
+   npm run db:seed   # 첫 소원 8개 (선택)
+   npm run dev
+   ```
+
+`http://localhost:3000/?to=연지`처럼 열면 이름을 넣어 인사합니다.
+
+## 배포
+
+Vercel에서 이 저장소를 가져오고 환경 변수 두 개를 등록합니다.
+
+## 운영
+
+Neon 콘솔의 SQL Editor에서 실행합니다.
+
+```sql
+-- 소원 숨기기. 열려 있는 화면에는 약 15초 안에 반영됩니다.
+update wishes set hidden = true where id = 123;
+
+-- 카드에 보이는 커밋 해시 대신 내용으로 id 찾기
+select id, nickname, message from wishes where message like '%찾을 말%';
+
+-- 행사가 끝나면 도배 방지용 IP 해시 지우기
+delete from rate_limits;
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+막을 표현은 `src/lib/moderation.ts`에 추가합니다. 같은 IP에서는 15초에 하나씩 쓸 수 있습니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 바꾸기
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| 바꿀 것 | 파일 |
+| --- | --- |
+| 색 | `src/lib/palette.ts`, `src/app/globals.css` |
+| 트리 모양 | `src/lib/tree.ts`의 `treeRadius` |
+| 글자 종류 | `src/components/scene/geometry.ts`의 `GLYPHS` |
+| 캐롤 | `src/audio/scores.ts` |
 
-## Learn More
+`three`는 0.187.0으로 고정했습니다. `postprocessing`이 아직 0.188을 지원하지 않습니다.
 
-To learn more about Next.js, take a look at the following resources:
+## 검사
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm test && npm run lint && npm run typecheck && npm run build
+```
